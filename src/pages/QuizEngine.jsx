@@ -29,6 +29,27 @@ const QuizEngine = () => {
         }
     }, [currentQuiz]);
 
+    const handleFinish = async () => {
+        const finalScore = calculateScore();
+        const attempt = {
+            quizId: currentQuiz.id,
+            quizTitle: currentQuiz.title,
+            date: new Date().toISOString(),
+            score: finalScore,
+            totalQuestions: currentQuiz.questionsCount
+        };
+
+        if (finalScore >= 70) {
+            playSuccess();
+        }
+
+        const earnedBadges = await updateAttempts(attempt);
+        if (earnedBadges && earnedBadges.length > 0) {
+            // New badges earned!
+            console.log("New Badges Earned:", earnedBadges);
+        }
+    };
+
     useEffect(() => {
         if (timeLeft > 0 && !isFinished) {
             const timer = setTimeout(() => setTimeLeft(timeLeft - 1), 1000);
@@ -52,27 +73,6 @@ const QuizEngine = () => {
     const handlePrev = () => {
         if (currentIdx > 0) {
             setCurrentIdx(currentIdx - 1);
-        }
-    };
-
-    const handleFinish = async () => {
-        const finalScore = calculateScore();
-        const attempt = {
-            quizId: currentQuiz.id,
-            quizTitle: currentQuiz.title,
-            date: new Date().toISOString(),
-            score: finalScore,
-            totalQuestions: currentQuiz.questionsCount
-        };
-
-        if (finalScore >= 70) {
-            playSuccess();
-        }
-
-        const earnedBadges = await updateAttempts(attempt);
-        if (earnedBadges && earnedBadges.length > 0) {
-            // New badges earned!
-            console.log("New Badges Earned:", earnedBadges);
         }
     };
 
