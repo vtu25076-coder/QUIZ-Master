@@ -12,21 +12,24 @@ const QuizEngine = () => {
     const navigate = useNavigate();
     const { user, updateAttempts } = useAuth();
     const { currentQuiz, startQuiz, submitAnswer, calculateScore, answers, score, isFinished, resetQuiz } = useQuiz();
-    const { playClick, playCorrect, playIncorrect, playSuccess } = useSound();
+    const { playClick, playSuccess } = useSound();
 
     const [currentIdx, setCurrentIdx] = useState(0);
     const [timeLeft, setTimeLeft] = useState(0);
     const [showReview, setShowReview] = useState(false);
+    const [earnedNewBadges, setEarnedNewBadges] = useState([]);
 
     useEffect(() => {
         startQuiz(quizId);
         return () => resetQuiz();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [quizId]);
 
     useEffect(() => {
         if (currentQuiz) {
             setTimeLeft(currentQuiz.questionsCount * 60); // 1 minute per question
         }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [currentQuiz]);
 
     const handleFinish = async () => {
@@ -46,7 +49,8 @@ const QuizEngine = () => {
         const earnedBadges = await updateAttempts(attempt);
         if (earnedBadges && earnedBadges.length > 0) {
             // New badges earned!
-            console.log("New Badges Earned:", earnedBadges);
+            setEarnedNewBadges(earnedBadges);
+            setTimeout(() => setEarnedNewBadges([]), 5000); // Hide after 5 seconds
         }
     };
 
@@ -57,6 +61,7 @@ const QuizEngine = () => {
         } else if (timeLeft === 0 && !isFinished && currentQuiz) {
             handleFinish();
         }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [timeLeft, isFinished, currentQuiz]);
 
     if (!currentQuiz) return <div style={{ textAlign: 'center', padding: '4rem' }}>Loading Quiz...</div>;
@@ -241,7 +246,34 @@ const QuizEngine = () => {
     }
 
     return (
-        <div className="quiz-engine animate-fade-in" style={{ maxWidth: '800px', margin: '0 auto' }}>
+        <div className="quiz-engine animate-fade-in" style={{ maxWidth: '800px', margin: '0 auto', position: 'relative' }}>
+            <AnimatePresence>
+                {earnedNewBadges.length > 0 && (
+                    <motion.div
+                        initial={{ opacity: 0, y: -50 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -50 }}
+                        style={{
+                            position: 'fixed', top: '20px', left: '50%', transform: 'translateX(-50%)', zIndex: 1000,
+                            background: 'var(--surface)', border: '1px solid var(--secondary)',
+                            borderRadius: '1rem', padding: '1.5rem', boxShadow: '0 0 30px rgba(244, 63, 94, 0.4)',
+                            minWidth: '300px', textAlign: 'center'
+                        }}
+                    >
+                        <h4 style={{ color: 'var(--secondary)', marginBottom: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', fontSize: '1.2rem' }}>
+                            <Award size={24} /> New Badges Unlocked!
+                        </h4>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', justifyContent: 'center' }}>
+                            {earnedNewBadges.map(b => (
+                                <div key={b} style={{ background: 'rgba(255,255,255,0.05)', padding: '0.8rem 1rem', borderRadius: '0.5rem', fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                    {b === 'first_quiz' ? '🔥 First Blood' : b === 'perfect_score' ? '🎯 Centurion' : '👑 Quiz Master'}
+                                </div>
+                            ))}
+                        </div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                     <h2 style={{ fontSize: '1.2rem' }}>{currentQuiz.title}</h2>
